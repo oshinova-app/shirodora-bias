@@ -1,4 +1,184 @@
 
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>城ドラ偏見</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#100d19;
+ color:#fff;
+ font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+}
+header{
+ text-align:center;
+ padding:32px 16px 22px;
+ background:linear-gradient(135deg,#32134d,#171027);
+ border-bottom:1px solid #583477;
+}
+h1{font-size:34px;margin:0 0 8px;letter-spacing:2px}
+header p{color:#d8b9ef;margin:0;font-size:13px}
+main{max-width:760px;margin:auto;padding:20px 14px 50px}
+.notice{color:#c8afd9;font-size:13px;text-align:center;margin:0 0 18px}
+.search{
+ width:100%;padding:14px;border-radius:12px;
+ border:1px solid #67458a;background:#211a2d;
+ color:white;font-size:16px;margin-bottom:14px;
+}
+.actions{display:flex;gap:8px;margin-bottom:14px}
+button{
+ border:0;border-radius:10px;padding:13px 15px;
+ font-weight:bold;font-size:14px;cursor:pointer;
+}
+.primary{background:#a855f7;color:white;flex:1}
+.secondary{background:#332744;color:white}
+.count{font-size:13px;color:#d5b7ed;margin:12px 2px}
+.characters{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.character{
+ display:flex;align-items:center;gap:9px;
+ background:#211a2d;border:1px solid #443052;
+ border-radius:10px;padding:12px 9px;
+ font-size:14px;cursor:pointer;
+}
+.character input{accent-color:#b45cff;width:17px;height:17px}
+.character:has(input:checked){
+ background:#43245d;border-color:#b45cff;
+}
+#result{margin-top:26px}
+.result{
+ background:#211a2d;border:1px solid #69428a;
+ border-radius:14px;padding:18px;margin-bottom:14px;
+}
+.result small{color:#c99be9;font-size:12px}
+.result h2{font-size:20px;margin:10px 0 12px}
+.result p{line-height:1.9;margin:0;color:#eee}
+.result-actions{display:flex;gap:8px;margin-top:14px}
+.share{background:#fff;color:#111;flex:1}
+.empty{text-align:center;color:#bda9cb;padding:25px}
+footer{text-align:center;color:#786a83;font-size:12px;padding:20px}
+@media(min-width:600px){
+ .characters{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>城ドラ偏見</h1>
+ <p>そのキャラ使ってる奴、リアルではこう。</p>
+</header>
+
+<main>
+ <p class="notice">※完全に偏見です。異論は認めません。</p>
+
+ <input class="search" id="search" placeholder="キャラクターを検索..." oninput="renderCharacters()">
+
+ <div class="actions">
+  <button class="primary" onclick="randomSelect()">🎲 ランダムで選ぶ</button>
+  <button class="secondary" onclick="clearSelection()">全解除</button>
+ </div>
+
+ <div class="count" id="count">0キャラ選択中</div>
+ <div class="characters" id="characters"></div>
+
+ <div class="actions" style="margin-top:18px">
+  <button class="primary" onclick="diagnose()">このキャラで偏見を見る</button>
+ </div>
+
+ <div id="result"></div>
+</main>
+
+<footer>城ドラ偏見｜偏見は愛情と勢いでできています。</footer>
+
+<script>
+const characters = [
+["アシュラ","近距離で暴れる","普段は大人しいふりをしているのに、仲良くなった瞬間に急に距離感がおかしくなるタイプ。飲み会では最初こそ静かだが、酒が入ると急に仕切り始める。自分では面倒見がいいと思っているが、周囲からするとただの圧が強い人。"],
+["アマゾネス","豪快な一撃","自分の意見を曲げることを負けだと思っている。会話では相手の話を最後まで聞かず、結論からぶった切る。本人はサバサバしているつもりだが、単純に人の話を聞いていないだけ。"],
+["ヴィーナス","空から攻撃","美意識が高く、SNSの投稿ひとつにも異常に時間をかける。自分のことを客観視できているつもりだが、実際は他人からどう見られるかが気になって仕方ない。"],
+["ウィッチ","魔法で攻撃","人の秘密を知ることが趣味。相談に乗るふりをして情報を集め、別の友達との会話でしれっと共有する。本人は情報通を自称しているが、ただの歩く週刊誌。"],
+["エンジェル","回復役","誰にでも優しい自分が好き。頼まれていないアドバイスを大量に送り、感謝されないと少し不機嫌になる。優しさの中に承認欲求がぎっしり詰まっている。"],
+["オーク","守りが得意","自分は堅実で常識人だと思っている。新しいことには基本的に反対し、変化を嫌う。口癖は「昔はこうだった」。その昔の話もだいたい盛られている。"],
+["キメラ","強力な攻撃","自分が主役じゃないと気が済まない。集団写真では必ず真ん中に行き、会話でも最後は自分の話に持っていく。周囲が笑っているのを人気者の証拠だと思っているが、実際は気を遣われている。"],
+["キラービー","素早い攻撃","人の粗探しが異常に早い。誰かの失敗を見つけると即座に反応するくせに、自分のミスには驚くほど鈍感。人の欠点には敏感、自分の欠点には圏外。"],
+["ゴーレム","高い耐久力","一度決めたことを絶対に変えない。予定変更にも弱く、急な誘いには露骨に嫌な顔をする。本人は芯が強いと思っているが、周りからはただの頑固者扱い。"],
+["サイクロプス","大砲攻撃","話を聞いているようで聞いていない。会話中に突然まったく別の話を始める。しかも本人は話がつながっていると思っているので、周囲は毎回置いていかれる。"],
+["サキュバス","魅了する","自分が人を惹きつける力を持っていると信じている。意味深な投稿や思わせぶりな発言が多く、反応が少ないと投稿を消す。恋愛相談は得意だが、自分の恋愛はだいたい泥沼。"],
+["スケルトン","復活する","一度終わった話を何度でも蒸し返す。数年前の喧嘩を昨日のことのように語り、相手が忘れていることに腹を立てる。記憶力の使い道が完全に間違っている。"],
+["ゼウス","雷を落とす","自分の意見が絶対に正しいと思っている。反論されると急に声が大きくなり、最終的には「まあ人それぞれだけど」と逃げる。人それぞれと言う人ほど人それぞれを認めない。"],
+["チビクロプス","小さくても強い","見た目や身長の話題に妙に敏感。冗談を言われると笑っているが、帰宅後に一人で反省会をしている。小さいことを気にする器の大きさは誰よりも大きい。"],
+["ドラゴン","炎を吐く","自分の人生を壮大な物語だと思っている。普通の出来事もドラマチックに語り、SNSには意味深な言葉を投稿する。本人は主人公のつもりだが、周囲はまだ第1話の説明を聞かされている。"],
+["バトルバルーン","空から攻撃","目立つことが大好き。人が集まる場所では必ず存在感を出そうとする。自分では盛り上げ役だと思っているが、たまに空気を破壊している。"],
+["ハーピー","混乱させる","人の話を聞くより、自分の話をする方が好き。会話の途中で話題を奪い、気づけば自分の近況報告会になっている。相手が何を話していたかはもう覚えていない。"],
+["プリティキャット","魅了する","かわいいと言われることを当然だと思っている。褒められると謙遜するが、褒められない日は露骨にテンションが下がる。謙遜の皮をかぶった自己評価の高さがすごい。"],
+["マーメイド","眠らせる","揉め事が起きると急に中立を装う。どちらにもいい顔をして、結局何も解決しない。平和主義というより、面倒なことに巻き込まれたくないだけ。"],
+["ミノタウロス","突進する","勢いだけで行動する。計画を立てる前に動き、失敗してから考える。本人は行動力があると言い張るが、周囲は毎回後始末を担当している。"],
+["メデューサ","石化する","人の欠点を見つけると忘れない。表面上は普通に接するが、内心ではずっと採点している。本人は観察眼が鋭いと思っているが、ただの減点方式で生きている。"],
+["ラビット","素早く動く","流行に乗るのが異常に早い。新しい店、新しい服、新しい言葉をすぐ取り入れるが、飽きるのも早い。趣味の履歴だけ見れば人生が毎月アップデートされている。"],
+["リザードマン","舌で攻撃","人との距離感が独特。急に馴れ馴れしくなったと思えば、次の日には既読無視。本人の中では一貫しているらしいが、周囲にはまったく理解できない。"],
+["レッドドラゴン","炎の攻撃","熱血キャラを演じがち。目標や夢を語るのは好きだが、地道な作業は苦手。口では世界を変えると言うのに、部屋の片付けすら終わっていない。"],
+["ワイバーン","空中攻撃","自由人を自称しているが、実際は責任を負いたくないだけ。予定を決めるのは嫌いなのに、人が決めた予定には文句を言う。自由とわがままの区別がついていない。"],
+["アークエンジェル","天使の力","正義感が強く、間違いを見つけるとすぐ指摘する。ただし自分が間違えたときは急に話を変える。正義の味方というより、自分に都合のいいルールブック。"],
+["アークドラゴン","強大な力","自分の格を気にしすぎる。持ち物や付き合う人で自分の価値を証明しようとする。中身で勝負したいと言いながら、見た目の評価を一番気にしている。"],
+["クラーケン","触手で攻撃","何でも自分のペースに巻き込もうとする。返信は遅いのに相手の返信が遅いと不満を言う。自分の都合は事情、他人の都合は言い訳。"],
+["ゴブリン","素早く攻撃","得することに異常に敏感。割り勘の計算は誰よりも早いのに、借りたものを返すのは遅い。節約家を名乗っているが、周囲からは細かい人だと思われている。"],
+["ジャイアントクラブ","硬い守り","一度心を閉ざすと絶対に開かない。何かあるとすぐ殻にこもり、相手が察してくれるのを待つ。言いたいことを言わずに不機嫌になる高度な察してちゃん。"],
+["ゾンビ","感染する","一度ハマったものを周囲にも強制する。自分が好きな作品や趣味を全員が好きになるまで語り続ける。布教という名の長時間プレゼンを毎回開催している。"],
+["タートルキャノン","砲撃する","慎重すぎて何も決められない。店を選ぶだけで何十分もかかり、最後は「どこでもいい」と言う。決断力を家に置いてきたタイプ。"],
+["トレント","木の力","自然体を大切にしていると言いながら、実はかなり頑固。自分の生活スタイルを他人にも押し付けがち。穏やかな顔をしているが、価値観の根はびっくりするほど硬い。"],
+["バクダンおやじ","爆発する","普段は普通なのに、突然どうでもいいことでキレる。本人は我慢しているつもりだが、周囲はいつ爆発するか分からず常に警戒している。"],
+["フェアリー","支援する","人の世話を焼くのが好きだが、頼まれていないことまでやる。感謝されると嬉しそうにするが、感謝されないと急に被害者になる。親切の請求書を後から出してくる。"],
+["マタンゴ","毒を使う","独特な世界観を持っている自分が好き。人と違うことを誇りにしているが、実際は人と違うと言われたいだけ。個性を探しているうちに個性が迷子になっている。"],
+["ワーウルフ","変身する","気分の波が激しい。昨日は最高の友達だったのに今日は急に冷たい。本人は感情に正直なだけと言うが、周囲は毎日天気予報を確認している。"],
+["カタパルト","遠距離攻撃","直接言う勇気はないのに、遠くから文句を言うのは得意。SNSでは強気だが、本人を目の前にすると急に静かになる。安全圏からだけ攻撃力が上がる。"],
+["サムライビートル","突進する","礼儀やマナーにうるさい。自分のルールを他人にも守らせようとするが、自分の都合が悪いと例外を作る。武士道より自分道を優先している。"],
+["チビドラ","小さなドラゴン","自分はまだ本気を出していないと思っている。何かに挑戦して失敗すると、環境やタイミングのせいにする。本気を出す日が来る前に人生が終わりそう。"],
+["バクダンおやじ","爆発する","怒りの沸点が低い。ちょっとしたことで不機嫌になり、周囲に気を遣わせる。本人は短気ではないと言うが、周囲は毎回爆発物処理班の気分。"]
+];
+
+let selected=[];
+let lastResults=[];
+
+function renderCharacters(){
+ const q=document.getElementById("search").value.trim().toLowerCase();
+ const filtered=characters.filter(c=>c[0].toLowerCase().includes(q));
+ document.getElementById("characters").innerHTML=filtered.map((c,i)=>`
+ <label class="character">
+  <input type="checkbox" value="${c[0]}" ${selected.includes(c[0])?"checked":""} onchange="toggleCharacter(this)">
+  <span>${c[0]}</span>
+ </label>`).join("");
+ updateCount();
+}
+
+function toggleCharacter(el){
+ if(el.checked){
+  if(!selected.includes(el.value))selected.push(el.value);
+ }else{
+  selected=selected.filter(x=>x!==el.value);
+ }
+ updateCount();
+}
+
+function updateCount(){
+ document.getElementById("count").textContent=selected.length+"キャラ選択中";
+}
+
+function clearSelection(){
+ selected=[];
+ renderCharacters();
+ document.getElementById("result").innerHTML="";
+}
+
+function randomSelect(){
+ const shuffled=[...characters].sort(()=>Math.random()-.5);
+ selected=shuffled.slice(0,3).map(c=>c[0]);
+ renderCharacters();
+}
+
 function diagnose(){
  if(!selected.length){
   alert("キャラクターを選んでね！");
@@ -16,26 +196,32 @@ function diagnose(){
 
  const cards=pool.map(c=>{
   const ending=endings[Math.floor(Math.random()*endings.length)];
-
   return `
    <article class="result">
     <small>城ドラ偏見｜${c[0]}使いへの偏見</small>
     <h2>${c[0]}使い、リアルではこう。</h2>
     <p>${c[2]}${ending}</p>
-   </article>
-  `;
+    <div class="result-actions">
+     <button class="share" onclick="shareBias('${c[0]}')">𝕏 共有</button>
+    </div>
+   </article>`;
  }).join("");
 
  document.getElementById("result").innerHTML=`
-  <div>
-   <p style="color:#d2a2f4;font-weight:bold">
-    選択した${pool.length}キャラの偏見
-   </p>
-   ${cards}
-  </div>
+  <p style="color:#d2a2f4;font-weight:bold">選択した${pool.length}キャラの偏見</p>
+  ${cards}
  `;
-
- document.getElementById("result").scrollIntoView({
-  behavior:"smooth"
- });
+ document.getElementById("result").scrollIntoView({behavior:"smooth"});
 }
+
+function shareBias(name){
+ const c=characters.find(x=>x[0]===name);
+ const text=`${name}使い、リアルではこう。\n\n${c[2]}\n\n#城ドラ偏見`;
+ const url="https://twitter.com/intent/tweet?text="+encodeURIComponent(text);
+ window.open(url,"_blank");
+}
+
+renderCharacters();
+</script>
+</body>
+</html>
