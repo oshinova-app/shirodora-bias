@@ -1,0 +1,235 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>城ドラ偏見</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#100d1c;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:20px}
+header{text-align:center;padding:24px 0}
+h1{font-size:34px;color:#d5a5ff;margin:0}
+.sub{color:#aaa;font-size:13px;margin-top:10px}
+.panel{max-width:600px;margin:auto}
+input{width:100%;padding:15px;border-radius:12px;border:1px solid #51416d;background:#211a31;color:white;font-size:16px;margin:12px 0}
+.characters{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.character{background:#241c35;border:1px solid #51416d;color:white;padding:13px;border-radius:12px;text-align:left;font-size:14px}
+.character.active{background:#7444a5;border-color:#d5a5ff}
+button{cursor:pointer}
+.main{width:100%;padding:16px;background:#a65be3;border:0;border-radius:12px;color:white;font-size:17px;font-weight:bold;margin-top:18px}
+#results{margin-top:22px}
+.result{background:#241c35;border-left:4px solid #c17aff;padding:16px;margin:12px 0;border-radius:9px;line-height:1.7}
+.result small{color:#c99aff}
+.share{background:#202020;color:white;border:1px solid #777;border-radius:10px;padding:13px;width:100%;margin-top:10px}
+footer{text-align:center;color:#777;font-size:12px;margin:35px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>城ドラ偏見</h1>
+<div class="sub">そのキャラ使ってる奴、リアルではこう。</div>
+</header>
+<main class="panel">
+<input id="search" placeholder="キャラクターを検索..." oninput="filterChars()">
+<div id="characters" class="characters"></div>
+<button class="main" onclick="diagnose()">偏見をぶつける</button>
+<div id="results"></div>
+<button class="share" onclick="share()">𝕏 結果をシェア</button>
+</main>
+<footer>城ドラ偏見｜偏見は愛です。たぶん。</footer>
+<script>
+const data={
+"ゴーレム":[
+"人間関係でも壁役。友達の相談は聞くけど、自分の悩みは一切話さない。",
+"LINEの返信が遅い。既読をつけることすら人生のイベント。",
+"服装は無難。冒険するくらいなら去年と同じ服を着る。",
+"飲み会では端っこに座る。帰るときだけ誰よりも早い。",
+"恋愛では一途というより、そもそも動かない。",
+"筋トレを始めると三日間だけ異常に語る。",
+"休日は家から出ない。誘われても「また今度」が口癖。",
+"怒ると怖いが、怒るまでにかなり時間がかかる。",
+"貯金はしているが、何のために貯めているかは不明。",
+"スマホの通知を溜め込み、未読100件でも平然としている。"
+],
+"スケルトン":[
+"服は黒ばかり。本人はシンプルと言い張るが、ただ選ぶのが面倒。",
+"恋愛で駆け引きをするが、相手には全部バレている。",
+"深夜に急に人生について語り始める。",
+"集合写真では必ず変なポーズをする。",
+"財布の中身は軽いのに、プライドだけは重い。",
+"好きな人のSNSを何年分も遡っている。",
+"健康に気を使うと言いながら食生活は終わっている。",
+"友達の誕生日を忘れるが、自分の誕生日は絶対に覚えている。",
+"部屋の片付けを始めても、昔の写真を見て終わる。",
+"口癖は「俺、別にそういうの気にしないから」。"
+],
+"バトルバルーン":[
+"声がでかい。静かな店でも自分の存在を知らせる。",
+"旅行の計画は壮大だが、予約は誰かに任せる。",
+"恋愛では最初だけテンションが高い。",
+"買い物は勢い。届いてから置き場所を考える。",
+"自分の話をしているときが一番楽しそう。",
+"飲み会で盛り上げ役を買って出るが、翌日記憶がない。",
+"車の中の音楽は常に大音量。",
+"目立ちたい気持ちは隠しているつもりだが隠せていない。",
+"新しい趣味を始めて道具だけ一式揃える。",
+"予定を詰め込みすぎて、最終的に全部遅刻する。"
+],
+"キメラ":[
+"美容室では毎回おまかせと言うのに、仕上がりには細かい。",
+"自分の魅力を理解している。理解しすぎている。",
+"恋愛対象の条件が多い。本人は普通と言い張る。",
+"香水をつけすぎて、通った場所が分かる。",
+"複数のSNSアカウントを使い分けている。",
+"飲食店ではメニューを決めるまでが長い。",
+"友達の恋愛相談には厳しいが、自分の恋愛は大体失敗する。",
+"写真を撮るときの角度にこだわりがある。",
+"自分へのご褒美が多すぎて、毎日がご褒美。",
+"誰にでも優しいが、実は好き嫌いが激しい。"
+],
+"サイクロプス":[
+"買い物は即決。比較検討という概念がない。",
+"一度ハマったものを延々と語る。",
+"恋愛では好きになったら一直線。相手の温度差には気づかない。",
+"視野が狭いと言われると本気で怒る。",
+"部屋の家具は大きいものが多い。",
+"友達の冗談を真に受けて空気を止める。",
+"説明書を読まずに組み立てて余った部品を見つめる。",
+"仕事は力技で解決しがち。",
+"食べ放題では元を取ることしか考えていない。",
+"一度決めた予定は絶対に変えたくない。"
+],
+"リザードマン":[
+"服装は機能性重視。おしゃれと言われると困る。",
+"友達の輪には自然に入るが、自分から中心には行かない。",
+"恋愛は慎重すぎてチャンスを逃す。",
+"スマホケースは何年も同じ。",
+"新しい店より、いつもの店を選ぶ。",
+"人の変化にはよく気づくのに、自分の変化には鈍感。",
+"趣味の道具だけは妙に詳しい。",
+"休日は予定を入れず、気分で行動する。",
+"人に頼るのが苦手で、全部自分でやろうとする。",
+"一度仲良くなると、かなり長く付き合う。"
+],
+"アシュラ":[
+"短気。店員のちょっとしたミスにも顔に出る。",
+"口喧嘩では絶対に最後の一言を取りに行く。",
+"恋人との喧嘩で過去の話を全部持ち出す。",
+"友達の相談に乗ると、なぜか説教になる。",
+"負けず嫌いすぎてゲームでも本気になる。",
+"怒っている理由を聞かれると「別に」と答える。",
+"筋が通らないことが大嫌い。でも自分には甘い。",
+"買い物で迷う時間が嫌い。決めた後に後悔する。",
+"飲み会で一人は論破しないと気が済まない。",
+"仲直りは下手だが、実は根に持っていない。"
+],
+"ゾンビ":[
+"昔の恋愛をいつまでも引きずっている。",
+"元恋人のSNSを見ては勝手に落ち込む。",
+"部屋の片付けは諦めている。床が収納スペース。",
+"深夜に昔の友達へ突然連絡する。",
+"流行に乗るのが遅く、流行が終わってからハマる。",
+"一度ハマった食べ物を毎日食べ続ける。",
+"寝不足でも「全然寝てない」と自慢する。",
+"過去の失敗を何度も話す。",
+"人の秘密を聞くと、なぜか自分の秘密も話す。",
+"一度離れた人間関係に何度も戻ろうとする。"
+],
+"グリフォン":[
+"高いところから人を見ているような態度を取る。",
+"旅行先では景色より写真映えを優先する。",
+"自分のセンスに自信がありすぎる。",
+"恋愛では追われる側でいたい。",
+"服や持ち物のブランドをさりげなく見せる。",
+"予定を立てるのが好きだが、予定通りには動かない。",
+"高級店に行くと急に姿勢が良くなる。",
+"人の話を聞いているようで、次に話すことを考えている。",
+"自分の写真をプロフィールに設定しがち。",
+"自由人を名乗るが、実は人からの評価が気になる。"
+],
+"マーマン":[
+"水族館や海に行くと急にテンションが上がる。",
+"人の話に共感しすぎて自分の意見がない。",
+"恋愛では相手に合わせすぎて疲れる。",
+"飲み物の好みに妙なこだわりがある。",
+"休日はカフェで長時間過ごす。",
+"連絡の頻度で相手の気持ちを判断する。",
+"優柔不断でメニューを決められない。",
+"人の悪口は言わないが、心の中では採点している。",
+"おしゃれな写真を撮るためだけに出かける。",
+"寂しがり屋なのに一人が好きと言い張る。"
+],
+"フクロウ":[
+"夜型生活。午前中の予定は基本的に信用できない。",
+"知識を披露するタイミングを常に探している。",
+"人の話を聞きながら頭の中で反論を考えている。",
+"読んでいない本を本棚に並べている。",
+"深夜に急に長文のメッセージを送る。",
+"流行の話題に乗らず、少し前の情報を語る。",
+"自分は冷静だと思っているが、意外と負けず嫌い。",
+"飲み会では端で観察している。",
+"検索履歴が妙に専門的。",
+"人の悩みに正論を返してしまい、相談されなくなる。"
+],
+"トロール":[
+"食べる量が多い。人の分まで自然に食べる。",
+"細かいことを気にしないと言いながら、変なところでこだわる。",
+"恋愛では押しが強い。引くタイミングを知らない。",
+"部屋の物が大きい。小物を置くスペースがない。",
+"集合時間には遅れるが、悪びれない。",
+"人の話を最後まで聞かずに結論を出す。",
+"買ったものを長く使う。壊れるまで買い替えない。",
+"友達の家でくつろぎすぎる。",
+"写真に写るとき、だいたい食べ物を持っている。",
+"面倒なことは後回し。締切が来てから本気を出す。"
+],
+"デビル":[
+"人の弱みを見つけるのが得意。",
+"恋愛ではわざと返信を遅らせる。",
+"冗談のつもりで言った一言が一番刺さる。",
+"自分は性格が悪いと自覚しているが直す気はない。",
+"友達の秘密を知ると、少しだけ優位に立った気になる。",
+"人の失敗を笑うが、自分が失敗すると急に静か。",
+"SNSでは意味深な投稿をして反応を待つ。",
+"人に頼まれると断れないのに、後から文句を言う。",
+"好きな人には意地悪をしてしまう。",
+"悪口を言いながら、結局その人のことをよく見ている。"
+]
+};
+let selected=[];
+const area=document.getElementById("characters");
+function render(){
+area.innerHTML="";
+Object.keys(data).forEach(name=>{
+let b=document.createElement("button");
+b.className="character"+(selected.includes(name)?" active":"");
+b.textContent=(selected.includes(name)?"✓ ":"")+name;
+b.onclick=()=>{
+selected=selected.includes(name)?selected.filter(x=>x!==name):[...selected,name];
+render();
+};
+area.appendChild(b);
+});
+}
+function filterChars(){
+let q=document.getElementById("search").value;
+[...area.children].forEach(b=>b.style.display=b.textContent.includes(q)?"block":"none");
+}
+function diagnose(){
+if(!selected.length){alert("キャラクターを選んでね！");return;}
+let all=[];
+selected.forEach(name=>data[name].forEach((bias,i)=>all.push({name,bias,i})));
+all.sort(()=>Math.random()-.5);
+let chosen=all.slice(0,Math.min(10,all.length));
+document.getElementById("results").innerHTML="<h2>診断結果</h2>"+chosen.map((x,i)=>`<div class="result"><small>${i+1}. ${x.name}使いへの偏見</small><br>${x.bias}</div>`).join("");
+}
+function share(){
+let text="【城ドラ偏見】\n"+selected.join("・")+"使いへの偏見を診断した。\n"+[...document.querySelectorAll(".result")].map(x=>x.innerText).join("\n")+"\n#城ドラ偏見";
+if(!selected.length){alert("先にキャラクターを選んでね！");return;}
+location.href="https://twitter.com/intent/tweet?text="+encodeURIComponent(text);
+}
+render();
+</script>
+</body>
+</html>
